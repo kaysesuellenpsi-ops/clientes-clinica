@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Área do cliente</title>
+  <style>
+    :root {
+      --bg:#eef1f4; --card:#ffffff; --tx:#1d2733; --ac:#1f5fbf; --on-ac:#ffffff; --err:#b3261e;
+      --mut: color-mix(in srgb, var(--tx) 62%, transparent);
+      --bd: color-mix(in srgb, var(--tx) 18%, transparent);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin:0; }
+    body { min-height:100vh; background:var(--bg); color:var(--tx); font:16px/1.5 system-ui, sans-serif; }
+    body.carregando .pagina { visibility:hidden; }
+    #fundo { position:fixed; inset:0; z-index:-1; background:var(--bg) center / cover no-repeat; }
+    .pagina { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:16px; }
+    .card { width:100%; max-width:380px; background:var(--card); color:var(--tx); border:1px solid var(--bd); border-radius:10px; padding:28px; }
+    .card.largo { max-width:580px; }
+    h1 { margin:0 0 6px; font-size:1.4rem; }
+    .sub { margin:0 0 14px; color:var(--mut); }
+    header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+    header h1 { margin:0; }
+    label { display:block; margin:14px 0 4px; color:var(--mut); font-size:.9rem; }
+    input { width:100%; padding:10px 12px; border:1px solid var(--bd); border-radius:6px; background:transparent; color:inherit; font:inherit; }
+    input:focus, button:focus-visible, .link:focus-visible { outline:2px solid var(--ac); outline-offset:2px; }
+    button { padding:8px 16px; border:0; border-radius:6px; background:var(--ac); color:var(--on-ac); font:inherit; font-weight:600; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    button.cheio { width:100%; margin-top:18px; padding:11px; }
+    button.ghost { background:transparent; color:var(--tx); border:1px solid var(--bd); }
+    .link { display:block; margin-top:16px; text-align:center; color:var(--ac); background:none; border:0; padding:0; font:inherit; font-weight:400; text-decoration:underline; cursor:pointer; width:100%; }
+    .msg { min-height:1.4em; margin:12px 0 0; font-size:.9rem; }
+    .msg.erro { color:var(--err); }
+    ul { list-style:none; margin:0; padding:0; }
+    li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--bd); }
+    li:last-child { border-bottom:0; }
+    .nome { word-break:break-all; }
+    .mut { color:var(--mut); font-size:.85rem; }
+    #rodape { text-align:center; font-size:.85rem; color:var(--mut); max-width:580px; }
+    body.com-imagem #rodape { color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.7); }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body class="carregando">
+  <div id="fundo"></div>
+  <div class="pagina">
+
+    <main class="card" id="telaLogin" hidden>
+      <h1 id="titulo">Área do cliente</h1>
+      <p class="sub" id="subtitulo"></p>
+      <form id="fLogin">
+        <label for="u" id="rotuloUsuario">CPF</label>
+        <input id="u" inputmode="numeric" autocomplete="username" maxlength="14" required>
+        <label for="s" id="rotuloSenha">Senha</label>
+        <input id="s" type="password" autocomplete="current-password" required>
+        <p id="erro" class="msg erro" role="alert"></p>
+        <button id="entrar" class="cheio">Entrar</button>
+      </form>
+      <button type="button" class="link" id="linkEsqueci">Esqueci minha senha</button>
+    </main>
+
+    <main class="card" id="telaEsqueci" hidden>
+      <h1 id="tituloEsqueci">Recuperar senha</h1>
+      <p class="sub" id="textoEsqueci"></p>
+      <form id="fEsqueci">
+        <label for="cpfE" id="rotuloCpfE">CPF</label>
+        <input id="cpfE" inputmode="numeric" maxlength="14" required>
+        <label for="emE" id="rotuloEmail">E-mail</label>
+        <input id="emE" type="email" autocomplete="email" maxlength="120" placeholder="seu@email.com" required>
+        <p id="msgEsqueci" class="msg" role="alert"></p>
+        <button id="botaoEnviarSenha" class="cheio">Enviar senha provisória</button>
+      </form>
+      <button type="button" class="link" id="botaoVoltar">Voltar ao login</button>
+    </main>
+
+    <main class="card" id="telaTroca" hidden>
+      <h1 id="tituloTroca">Crie sua nova senha</h1>
+      <form id="fTroca">
+        <label for="n1" id="rotuloNova">Nova senha (mínimo 8 caracteres)</label>
+        <input id="n1" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="n2" id="rotuloConfirma">Repita a nova senha</label>
+        <input id="n2" type="password" autocomplete="new-password" minlength="8" required>
+        <p id="erroTroca" class="msg erro" role="alert"></p>
+        <button id="botaoSalvarSenha" class="cheio">Salvar nova senha</button>
+      </form>
+    </main>
+
+    <main class="card largo" id="telaPainel" hidden>
+      <header>
+        <h1 id="tituloPainel">Meus arquivos</h1>
+        <button id="sair" class="ghost">Sair</button>
+      </header>
+      <p id="aviso" class="mut" role="alert"></p>
+      <ul id="lista"></ul>
+    </main>
+
+    <footer id="rodape"></footer>
+  </div>
+
+  <script>
+    // >>> COLE AQUI o link do "App da Web" gerado no Apps Script (termina em /exec)
+    const API = 'https://script.google.com/macros/s/AKfycby_xLYxXbAXhVXqe4YkHSdx955Rio_gKL7sZrfKC1y3U598CLROrIpykA4WewltDEH-Wg/exec';
+
+    const PADRAO = {
+      titulo: 'Área do cliente', subtitulo: 'Entre com seu CPF e sua senha',
+      rotuloUsuario: 'CPF', rotuloSenha: 'Senha', botaoEntrar: 'Entrar',
+      linkEsqueci: 'Esqueci minha senha', tituloEsqueci: 'Recuperar senha',
+      textoEsqueci: 'Informe seu CPF e o e-mail cadastrado. Enviaremos uma senha provisória para esse e-mail.',
+      rotuloEmail: 'E-mail', botaoEnviarSenha: 'Enviar senha provisória',
+      mensagemEnviada: 'Se os dados estiverem corretos, enviamos a senha provisória para o seu e-mail. Ela vale por 30 minutos. Confira também a caixa de spam.',
+      botaoVoltar: 'Voltar ao login', tituloTroca: 'Crie sua nova senha', botaoSalvarSenha: 'Salvar nova senha',
+      tituloPainel: 'Meus arquivos', botaoBaixar: 'Baixar', botaoSair: 'Sair',
+      semArquivos: 'Nenhum arquivo disponível por enquanto.', rodape: '',
+      corPrincipal: '#1f5fbf', corTexto: '#1d2733', corCartao: '#ffffff', corFundo: '#eef1f4',
+      imagemId: '', escurecer: 30
+    };
+    let cfg = Object.assign({}, PADRAO);
+    let token = null;
+    const $ = id => document.getElementById(id);
+    const HEX = /^#[0-9a-fA-F]{6}$/;
+    const TELAS = ['Login', 'Esqueci', 'Troca', 'Painel'];
+
+    async function api(acao, dados) {
+      // sem cabeçalhos: é uma requisição "simples" e o Apps Script aceita de qualquer site
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ acao }, dados || {})) });
+      return r.json();
+    }
+
+    function ir(t) { TELAS.forEach(n => { $('tela' + n).hidden = n !== t; }); }
+    function rota() {
+      if (token) return;
+      ir(location.hash === '#esqueci' ? 'Esqueci' : 'Login');
+    }
+    window.addEventListener('hashchange', rota);
+
+    function corSobre(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      const l = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
+      return l > 0.6 ? '#111111' : '#ffffff';
+    }
+
+    function aplicar() {
+      const s = document.documentElement.style;
+      const cor = (k, d) => HEX.test(cfg[k]) ? cfg[k] : d;
+      s.setProperty('--ac', cor('corPrincipal', PADRAO.corPrincipal));
+      s.setProperty('--on-ac', corSobre(cor('corPrincipal', PADRAO.corPrincipal)));
+      s.setProperty('--tx', cor('corTexto', PADRAO.corTexto));
+      s.setProperty('--card', cor('corCartao', PADRAO.corCartao));
+      s.setProperty('--bg', cor('corFundo', PADRAO.corFundo));
+
+      document.title = cfg.titulo;
+      const txt = { titulo: 'titulo', subtitulo: 'subtitulo', rotuloUsuario: 'rotuloUsuario', rotuloSenha: 'rotuloSenha',
+        botaoEntrar: 'entrar', linkEsqueci: 'linkEsqueci', tituloEsqueci: 'tituloEsqueci', textoEsqueci: 'textoEsqueci',
+        rotuloEmail: 'rotuloEmail', botaoEnviarSenha: 'botaoEnviarSenha', botaoVoltar: 'botaoVoltar',
+        tituloTroca: 'tituloTroca', botaoSalvarSenha: 'botaoSalvarSenha', tituloPainel: 'tituloPainel',
+        botaoSair: 'sair', rodape: 'rodape' };
+      Object.keys(txt).forEach(k => { $(txt[k]).textContent = cfg[k]; });
+      $('rotuloCpfE').textContent = cfg.rotuloUsuario;
+      $('subtitulo').hidden = !cfg.subtitulo;
+      $('rodape').hidden = !cfg.rodape;
+
+      if (/^[\w-]{10,}$/.test(cfg.imagemId || '')) {
+        const url = 'https://drive.google.com/thumbnail?id=' + cfg.imagemId + '&sz=w1920';
+        const img = new Image();
+        img.onload = () => {
+          const a = Math.min(80, Math.max(0, Number(cfg.escurecer) || 0)) / 100;
+          $('fundo').style.backgroundImage =
+            'linear-gradient(rgba(0,0,0,' + a + '),rgba(0,0,0,' + a + ')),url("' + url + '")';
+          document.body.classList.add('com-imagem');
+        };
+        img.src = url;
+      }
+    }
+
+    // máscara de CPF
+    const mCpf = v => v.replace(/\D/g, '').slice(0, 11)
+      .replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    $('u').addEventListener('input', e => { e.target.value = mCpf(e.target.value); });
+    $('cpfE').addEventListener('input', e => { e.target.value = mCpf(e.target.value); });
+
+    function resetar(msg) {
+      token = null;
+      try { sessionStorage.removeItem('tk'); } catch (e) {}
+      $('lista').textContent = '';
+      $('erro').textContent = msg || '';
+      location.hash = '';
+      ir('Login');
+    }
+
+    // ---------- login ----------
+    $('fLogin').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('entrar');
+      btn.disabled = true;
+      $('erro').textContent = '';
+      try {
+        const r = await api('login', { usuario: $('u').value, senha: $('s').value });
+        if (r.erro) { $('erro').textContent = r.erro; return; }
+        token = r.token;
+        try { sessionStorage.setItem('tk', token); } catch (x) {}
+        $('s').value = '';
+        if (r.trocarSenha) ir('Troca'); else { ir('Painel'); carregar(); }
+      } catch (err) {
+        $('erro').textContent = 'Erro de conexão. Tente novamente.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('linkEsqueci').addEventListener('click', () => { location.hash = 'esqueci'; });
+    $('botaoVoltar').addEventListener('click', () => { location.hash = ''; });
+
+    // ---------- esqueci minha senha ----------
+    function msgEsqueci(t, erro) {
+      const m = $('msgEsqueci');
+      m.textContent = t;
+      m.className = 'msg' + (erro ? ' erro' : '');
+    }
+    $('fEsqueci').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('botaoEnviarSenha');
+      btn.disabled = true;
+      msgEsqueci('', false);
+      try {
+        const r = await api('esqueci', { cpf: $('cpfE').value, email: $('emE').value });
+        if (r.erro) msgEsqueci(r.erro, true);
+        else { msgEsqueci(cfg.mensagemEnviada, false); $('emE').value = ''; }
+      } catch (err) {
+        msgEsqueci('Erro de conexão. Tente novamente.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ---------- troca de senha (após senha provisória) ----------
+    $('fTroca').addEventListener('submit', async e => {
+      e.preventDefault();
+      const erro = $('erroTroca');
+      erro.textContent = '';
+      if ($('n1').value !== $('n2').value) { erro.textContent = 'As senhas não são iguais.'; return; }
+      if ($('n1').value.length < 8) { erro.textContent = 'Use pelo menos 8 caracteres.'; return; }
+      const btn = $('botaoSalvarSenha');
+      btn.disabled = true;
+      try {
+        const r = await api('trocar', { token, nova: $('n1').value });
+        if (r.expirou) return resetar(r.erro);
+        if (r.erro) { erro.textContent = r.erro; return; }
+        $('n1').value = ''; $('n2').value = '';
+        ir('Painel');
+        carregar();
+      } catch (err) {
+        erro.textContent = 'Erro de conexão. Tente novamente.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ---------- arquivos ----------
+    async function carregar() {
+      $('aviso').textContent = 'Carregando...';
+      try {
+        const r = await api('listar', { token });
+        if (r.expirou) return resetar(r.erro);
+        if (r.trocar) return ir('Troca');
+        $('aviso').textContent = r.arquivos.length ? '' : cfg.semArquivos;
+        const ul = $('lista');
+        ul.textContent = '';
+        r.arquivos.forEach(a => {
+          const li = document.createElement('li');
+          const nome = document.createElement('span');
+          nome.className = 'nome';
+          nome.textContent = a.nome;
+          const dir = document.createElement('span');
+          const tam = document.createElement('span');
+          tam.className = 'mut';
+          tam.textContent = a.tamanho ? Math.max(1, Math.round(a.tamanho / 1024)) + ' KB  ' : '';
+          const b = document.createElement('button');
+          b.textContent = cfg.botaoBaixar;
+          b.addEventListener('click', () => baixar(a.id, b));
+          dir.append(tam, b);
+          li.append(nome, dir);
+          ul.append(li);
+        });
+      } catch (err) {
+        $('aviso').textContent = 'Não foi possível carregar os arquivos.';
+      }
+    }
+
+    async function baixar(id, btn) {
+      btn.disabled = true;
+      const antes = btn.textContent;
+      btn.textContent = '...';
+      try {
+        const r = await api('baixar', { token, id });
+        if (r.expirou) return resetar(r.erro);
+        if (r.trocar) return ir('Troca');
+        if (r.erro) { $('aviso').textContent = r.erro; return; }
+        $('aviso').textContent = '';
+        const bin = atob(r.dados);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([bytes], { type: r.tipo }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = r.nome;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      } catch (err) {
+        $('aviso').textContent = 'Falha ao baixar o arquivo.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = antes;
+      }
+    }
+
+    $('sair').addEventListener('click', async () => {
+      try { await api('sair', { token }); } catch (e) {}
+      resetar('');
+    });
+
+    // ---------- início ----------
+    (async function iniciar() {
+      if (API.indexOf('COLE_AQUI') === 0) {
+        document.body.classList.remove('carregando');
+        ir('Login');
+        $('erro').textContent = 'Falta colocar o link do Apps Script no arquivo index.html.';
+        return;
+      }
+      try {
+        const c = await api('config');
+        if (c && !c.erro) cfg = Object.assign({}, PADRAO, c);
+      } catch (e) {}
+      aplicar();
+      document.body.classList.remove('carregando');
+      try { token = sessionStorage.getItem('tk'); } catch (e) {}
+      if (token) { ir('Painel'); carregar(); } else { rota(); }
+    })();
+  </script>
+</body>
+</html>

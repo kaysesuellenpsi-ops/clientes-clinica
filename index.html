@@ -353,17 +353,36 @@
         <div id="alertaLogin" class="alert"></div>
       </section>
 
-      <!-- TELA 2: PRIMEIRO ACESSO -->
+      <!-- TELA 2: PRIMEIRO ACESSO (CPF -> SENHA PROVISÓRIA -> DEFINIR NOVA SENHA) -->
       <section id="viewPrimeiroAcesso" class="view">
         <h1 id="tituloPrimeiroAcesso">Primeiro acesso</h1>
-        <p id="textoPrimeiroAcesso" class="subtitle">Informe seu CPF. Se o seu contrato já tiver sido gerado, enviaremos sua senha provisória para o e-mail cadastrado.</p>
+        <p id="textoPrimeiroAcesso" class="subtitle">Informe seu CPF para receber a senha provisória por e-mail e definir sua senha definitiva.</p>
 
-        <form id="formPrimeiroAcesso">
+        <!-- Passo 2A: Informar CPF para enviar senha provisória -->
+        <form id="formPrimeiroAcessoCpf">
           <div class="form-group">
             <label id="rotuloCpfPA" for="inputCpfPA">CPF</label>
-            <input id="inputCpfPA" type="text" inputmode="numeric" required />
+            <input id="inputCpfPA" type="text" inputmode="numeric" placeholder="000.000.000-00" required />
           </div>
           <button id="botaoPrimeiroAcesso" type="submit" class="btn btn-primary">Enviar senha provisória</button>
+        </form>
+
+        <!-- Passo 2B: Informar senha provisória recebida e já definir a senha definitiva -->
+        <form id="formPrimeiroAcessoSenha" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(29, 39, 51, 0.16);">
+          <div class="form-group">
+            <label for="inputSenhaProvPA">Senha provisória recebida</label>
+            <input id="inputSenhaProvPA" type="text" autocomplete="one-time-code" required />
+          </div>
+          <div class="form-group">
+            <label id="rotuloNovaSenhaPA" for="inputNovaSenhaPA">Nova senha</label>
+            <input id="inputNovaSenhaPA" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <div class="form-group">
+            <label for="inputConfirmaSenhaPA">Confirmar nova senha</label>
+            <input id="inputConfirmaSenhaPA" type="password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <button id="botaoDefinirSenhaPA" type="submit" class="btn btn-primary">Salvar nova senha e entrar</button>
+          <button id="botaoReenviarPA" type="button" class="btn btn-secondary">Informar outro CPF / reenviar</button>
         </form>
 
         <button type="button" class="btn btn-secondary btn-voltar">Voltar ao login</button>
@@ -391,7 +410,7 @@
         <div id="alertaEsqueci" class="alert"></div>
       </section>
 
-      <!-- TELA 4: TROCA DE SENHA -->
+      <!-- TELA 4: TROCA DE SENHA (QUANDO ENTRA PELO LOGIN COM SENHA PROVISÓRIA) -->
       <section id="viewTroca" class="view">
         <h1 id="tituloTroca">Crie sua nova senha</h1>
         <p class="subtitle">Digite uma nova senha com pelo menos 8 caracteres.</p>
@@ -436,6 +455,7 @@
     const state = {
       token: '',
       nome: '',
+      cpfPrimeiroAcesso: '',
       cfg: {
         titulo: 'Área do cliente',
         subtitulo: 'Entre com seu CPF e sua senha',
@@ -473,6 +493,15 @@
 
     const $ = id => document.getElementById(id);
 
+    function resetarFluxoPrimeiroAcesso() {
+      state.cpfPrimeiroAcesso = '';
+      $('formPrimeiroAcessoCpf').style.display = 'block';
+      $('formPrimeiroAcessoSenha').style.display = 'none';
+      $('inputSenhaProvPA').value = '';
+      $('inputNovaSenhaPA').value = '';
+      $('inputConfirmaSenhaPA').value = '';
+    }
+
     function mostrarAlerta(el, msg, tipo = 'error') {
       if (!msg) {
         el.textContent = '';
@@ -490,6 +519,9 @@
 
     function navegar(viewId) {
       limparAlertas();
+      if (viewId !== 'viewPrimeiroAcesso') {
+        resetarFluxoPrimeiroAcesso();
+      }
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       $(viewId).classList.add('active');
       $('cardBox').classList.toggle('wide', viewId === 'viewPainel');
@@ -768,22 +800,100 @@
       btn.addEventListener('click', () => navegar('viewLogin'));
     });
 
-    $('formPrimeiroAcesso').addEventListener('submit', async e => {
+    $('formPrimeiroAcessoCpf').addEventListener('submit', async e => {
       e.preventDefault();
       const btn = $('botaoPrimeiroAcesso');
       btn.disabled = true;
       mostrarAlerta($('alertaPrimeiroAcesso'), '');
 
+      const cpfDigitado = $('inputCpfPA').value.trim();
+
       try {
         const r = await chamarApi({
           acao: 'primeiro_acesso',
-          cpf: $('inputCpfPA').value.trim()
+          cpf: cpfDigitado
         });
         if (!r || !r.ok) {
           mostrarAlerta($('alertaPrimeiroAcesso'), (r && r.erro) || 'Não foi possível processar a solicitação.');
           return;
         }
+        state.cpfPrimeiroAcesso = cpfDigitado;
+        $('formPrimeiroAcessoCpf').style.display = 'none';
+        $('formPrimeiroAcessoSenha').style.display = 'block';
+        $('inputSenhaProvPA').value = '';
+        $('inputNovaSenhaPA').value = '';
+        $('inputConfirmaSenhaPA').value = '';
+        $('inputSenhaProvPA').focus();
         mostrarAlerta($('alertaPrimeiroAcesso'), state.cfg.mensagemPrimeiroAcesso, 'info');
+      } catch (err) {
+        mostrarAlerta($('alertaPrimeiroAcesso'), 'Erro de conexão. Tente novamente.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('botaoReenviarPA').addEventListener('click', () => {
+      resetarFluxoPrimeiroAcesso();
+      mostrarAlerta($('alertaPrimeiroAcesso'), '');
+      $('inputCpfPA').focus();
+    });
+
+    $('formPrimeiroAcessoSenha').addEventListener('submit', async e => {
+      e.preventDefault();
+      const senhaProv = $('inputSenhaProvPA').value.trim();
+      const nova = $('inputNovaSenhaPA').value;
+      const confirma = $('inputConfirmaSenhaPA').value;
+      mostrarAlerta($('alertaPrimeiroAcesso'), '');
+
+      if (!senhaProv) {
+        mostrarAlerta($('alertaPrimeiroAcesso'), 'Informe a senha provisória enviada para o seu e-mail.');
+        return;
+      }
+      if (nova.length < 8) {
+        mostrarAlerta($('alertaPrimeiroAcesso'), 'Use uma senha com pelo menos 8 caracteres.');
+        return;
+      }
+      if (nova !== confirma) {
+        mostrarAlerta($('alertaPrimeiroAcesso'), 'As senhas não coincidem.');
+        return;
+      }
+
+      const btn = $('botaoDefinirSenhaPA');
+      btn.disabled = true;
+
+      try {
+        const loginResp = await chamarApi({
+          acao: 'login',
+          usuario: state.cpfPrimeiroAcesso || $('inputCpfPA').value.trim(),
+          senha: senhaProv
+        });
+        if (!loginResp || !loginResp.ok) {
+          mostrarAlerta($('alertaPrimeiroAcesso'), (loginResp && loginResp.erro) || 'Senha provisória inválida ou expirada.');
+          return;
+        }
+
+        state.token = loginResp.token;
+        state.nome = loginResp.nome || '';
+
+        const trocaResp = await chamarApi({
+          acao: 'trocar',
+          token: state.token,
+          nova
+        });
+        if (!trocaResp || !trocaResp.ok) {
+          if (trocaResp && trocaResp.expirou) {
+            state.token = '';
+            resetarFluxoPrimeiroAcesso();
+            mostrarAlerta($('alertaPrimeiroAcesso'), trocaResp.erro || 'Sessão expirada. Informe o CPF novamente.');
+            return;
+          }
+          mostrarAlerta($('alertaPrimeiroAcesso'), (trocaResp && trocaResp.erro) || 'Não foi possível salvar a nova senha.');
+          return;
+        }
+
+        resetarFluxoPrimeiroAcesso();
+        $('inputCpfPA').value = '';
+        await carregarPainel();
       } catch (err) {
         mostrarAlerta($('alertaPrimeiroAcesso'), 'Erro de conexão. Tente novamente.');
       } finally {

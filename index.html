@@ -450,10 +450,20 @@
     // Cole aqui a URL do seu Web App do Google Apps Script (/exec)
     const API_URL = 'https://script.google.com/macros/s/AKfycby_xLYxXbAXhVXqe4YkHSdx955Rio_gKL7sZrfKC1y3U598CLROrIpykA4WewltDEH-Wg/exec';
 
+    // Intervalo de sincronização contínua com a planilha (em milissegundos)
+    const POLL_INTERVAL_MS = 10000;
+    const PASTA_POLL_INTERVAL_MS = 20000;
+
     const state = {
       token: '',
       nome: '',
       cpfPrimeiroAcesso: '',
+      ultimaAssinaturaCfg: '',
+      ultimaAssinaturaArquivos: '',
+      sincronizandoCfg: false,
+      sincronizandoArquivos: false,
+      timerCfg: null,
+      timerArquivos: null,
       cfg: {
         titulo: 'Área do cliente',
         subtitulo: 'Entre com seu CPF e sua senha',
@@ -553,7 +563,9 @@
 
       const srcLogo = c.logoUrl || (c.logoId ? driveViewUrl(c.logoId, '') : '');
       if (srcLogo) {
-        $('brandLogoImg').src = srcLogo;
+        if ($('brandLogoImg').getAttribute('src') !== srcLogo) {
+          $('brandLogoImg').src = srcLogo;
+        }
         $('brandLogo').style.display = 'flex';
       } else {
         $('brandLogoImg').removeAttribute('src');
@@ -562,7 +574,10 @@
 
       const srcBg = c.imagemUrl || (c.imagemId ? driveViewUrl(c.imagemId, '') : '');
       if (srcBg) {
-        $('bgLayer').style.backgroundImage = 'url("' + srcBg + '")';
+        const bgCss = 'url("' + srcBg + '")';
+        if ($('bgLayer').style.backgroundImage !== bgCss) {
+          $('bgLayer').style.backgroundImage = bgCss;
+        }
         $('bgLayer').style.display = 'block';
         $('bgOverlay').style.display = 'block';
       } else {
@@ -600,18 +615,46 @@
       $('tituloPainel').textContent = c.tituloPainel || 'Meus arquivos';
       $('botaoSair').textContent = c.botaoSair || 'Sair';
       $('rodape').textContent = c.rodape || '';
+
+      if (state.nome && $('painelUsuario').textContent) {
+        $('painelUsuario').textContent = 'Olá, ' + state.nome;
+      }
     }
 
-    async function chamarApi(payload) {
+    async function chamarApi(payload, opts = {}) {
       if (!API_URL || API_URL.indexOf('http') !== 0) {
         return { erro: 'Configure a variável API_URL no arquivo HTML.' };
       }
-      const resp = await fetch(API_URL, {
+      const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
+      const url = opts.bustCache ? (API_URL + sep + '_ts=' + Date.now()) : API_URL;
+      const resp = await fetch(url, {
         method: 'POST',
+        cache: 'no-store',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
       return await resp.json();
+    }
+
+    async function sincronizarConfigPlanilha(forcar = false) {
+      if (state.sincronizandoCfg) return;
+      if (!API_URL || API_URL.indexOf('http') !== 0) return;
+      if (!forcar && document.hidden) return;
+
+      state.sincronizandoCfg = true;
+      try {
+        const cfgRemote = await chamarApi({ acao: 'config', _t: Date.now() }, { bustCache: true });
+        if (cfgRemote && !cfgRemote.erro) {
+          const assinatura = JSON.stringify(cfgRemote);
+          if (forcar || assinatura !== state.ultimaAssinaturaCfg) {
+            state.ultimaAssinaturaCfg = assinatura;
+            aplicarConfig(cfgRemote);
+          }
+        }
+      } catch (e) {}
+      finally {
+        state.sincronizandoCfg = false;
+      }
     }
 
     function renderizarArquivos(data) {
@@ -701,29 +744,85 @@
       return li;
     }
 
-    async function carregarPainel() {
-      $('painelUsuario').textContent = state.nome ? 'Olá, ' + state.nome : '';
-      navegar('viewPainel');
-      $('conteudoArquivos').innerHTML = '<div class="empty-msg">Carregando arquivos...</div>';
+    async function carregarPainel(opts = {}) {
+      const silencioso = Boolean(opts.silencioso);
+      if (!state.token) return;
+      if (state.sincronizandoArquivos) return;
+      if (silencioso && document.hidden) return;
 
-      const r = await chamarApi({ acao: 'listar', token: state.token });
-      if (!r || !r.ok) {
-        if (r && r.trocar) {
-          navegar('viewTroca');
+      state.sincronizandoArquivos = true;
+      try {
+        if (!silencioso) {
+          state.ultimaAssinaturaArquivos = '';
+          $('painelUsuario').textContent = state.nome ? 'Olá, ' + state.nome : '';
+          navegar('viewPainel');
+          $('conteudoArquivos').innerHTML = '<div class="empty-msg">Carregando arquivos...</div>';
+        }
+
+        const r = await chamarApi({ acao: 'listar', token: state.token, _t: Date.now() }, { bustCache: true });
+        if (!r || !r.ok) {
+          if (r && r.trocar) {
+            navegar('viewTroca');
+            return;
+          }
+          if (r && r.expirou) {
+            state.token = '';
+            state.ultimaAssinaturaArquivos = '';
+            navegar('viewLogin');
+            mostrarAlerta($('alertaLogin'), r.erro || 'Sessão expirada.');
+            return;
+          }
+          if (!silencioso) {
+            $('conteudoArquivos').innerHTML = '';
+            mostrarAlerta($('alertaPainel'), (r && r.erro) || 'Não foi possível carregar os arquivos.');
+          }
           return;
         }
-        if (r && r.expirou) {
-          state.token = '';
-          navegar('viewLogin');
-          mostrarAlerta($('alertaLogin'), r.erro || 'Sessão expirada.');
-          return;
+
+        const assinatura = JSON.stringify({
+          pastas: r.pastas || [],
+          soltos: r.soltos || []
+        });
+        if (!silencioso || assinatura !== state.ultimaAssinaturaArquivos) {
+          state.ultimaAssinaturaArquivos = assinatura;
+          renderizarArquivos(r);
         }
-        $('conteudoArquivos').innerHTML = '';
-        mostrarAlerta($('alertaPainel'), (r && r.erro) || 'Não foi possível carregar os arquivos.');
-        return;
+      } catch (e) {
+        if (!silencioso) {
+          $('conteudoArquivos').innerHTML = '';
+          mostrarAlerta($('alertaPainel'), 'Não foi possível carregar os arquivos.');
+        }
+      } finally {
+        state.sincronizandoArquivos = false;
       }
+    }
 
-      renderizarArquivos(r);
+    function iniciarSincronizacaoContinua() {
+      if (state.timerCfg) clearInterval(state.timerCfg);
+      if (state.timerArquivos) clearInterval(state.timerArquivos);
+
+      state.timerCfg = setInterval(() => {
+        sincronizarConfigPlanilha(false);
+      }, POLL_INTERVAL_MS);
+
+      state.timerArquivos = setInterval(() => {
+        if (state.token && $('viewPainel').classList.contains('active')) {
+          carregarPainel({ silencioso: true });
+        }
+      }, PASTA_POLL_INTERVAL_MS);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          sincronizarConfigPlanilha(true);
+          if (state.token && $('viewPainel').classList.contains('active')) {
+            carregarPainel({ silencioso: true });
+          }
+        }
+      });
+
+      window.addEventListener('focus', () => {
+        sincronizarConfigPlanilha(true);
+      });
     }
 
     async function baixarArquivo(id, nomePadrao, btn) {
@@ -973,6 +1072,7 @@
       const tk = state.token;
       state.token = '';
       state.nome = '';
+      state.ultimaAssinaturaArquivos = '';
       try {
         if (tk) await chamarApi({ acao: 'sair', token: tk });
       } catch (e) {}
@@ -981,14 +1081,8 @@
 
     (async function init() {
       aplicarConfig(state.cfg);
-      if (API_URL && API_URL.indexOf('http') === 0) {
-        try {
-          const cfgRemote = await chamarApi({ acao: 'config' });
-          if (cfgRemote && !cfgRemote.erro) {
-            aplicarConfig(cfgRemote);
-          }
-        } catch (e) {}
-      }
+      await sincronizarConfigPlanilha(true);
+      iniciarSincronizacaoContinua();
     })();
   </script>
 </body>

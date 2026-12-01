@@ -358,7 +358,6 @@
         <h1 id="tituloPrimeiroAcesso">Primeiro acesso</h1>
         <p id="textoPrimeiroAcesso" class="subtitle">Informe seu CPF para receber a senha provisória por e-mail e definir sua senha definitiva.</p>
 
-        <!-- Passo 2A: Informar CPF para enviar senha provisória -->
         <form id="formPrimeiroAcessoCpf">
           <div class="form-group">
             <label id="rotuloCpfPA" for="inputCpfPA">CPF</label>
@@ -367,7 +366,6 @@
           <button id="botaoPrimeiroAcesso" type="submit" class="btn btn-primary">Enviar senha provisória</button>
         </form>
 
-        <!-- Passo 2B: Informar senha provisória recebida e já definir a senha definitiva -->
         <form id="formPrimeiroAcessoSenha" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(29, 39, 51, 0.16);">
           <div class="form-group">
             <label for="inputSenhaProvPA">Senha provisória recebida</label>
@@ -410,7 +408,7 @@
         <div id="alertaEsqueci" class="alert"></div>
       </section>
 
-      <!-- TELA 4: TROCA DE SENHA (QUANDO ENTRA PELO LOGIN COM SENHA PROVISÓRIA) -->
+      <!-- TELA 4: TROCA DE SENHA -->
       <section id="viewTroca" class="view">
         <h1 id="tituloTroca">Crie sua nova senha</h1>
         <p class="subtitle">Digite uma nova senha com pelo menos 8 caracteres.</p>
@@ -464,7 +462,7 @@
         botaoEntrar: 'Entrar',
         linkPrimeiroAcesso: 'Primeiro acesso',
         tituloPrimeiroAcesso: 'Primeiro acesso',
-        textoPrimeiroAcesso: 'Informe seu CPF. Se o seu contrato já tiver sido gerado, enviaremos sua senha provisória para o e-mail cadastrado.',
+        textoPrimeiroAcesso: 'Informe seu CPF para receber a senha provisória por e-mail e definir sua senha definitiva.',
         botaoPrimeiroAcesso: 'Enviar senha provisória',
         mensagemPrimeiroAcesso: 'Se houver contrato gerado para este CPF, enviamos a senha provisória para o seu e-mail. Ela vale por 30 minutos. Confira também a caixa de spam.',
         linkEsqueci: 'Esqueci minha senha',
@@ -487,6 +485,8 @@
         corFundo: '#eef1f4',
         logoId: '',
         imagemId: '',
+        logoUrl: '',
+        imagemUrl: '',
         escurecer: 30
       }
     };
@@ -535,8 +535,9 @@
       return (n / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
-    function driveViewUrl(id) {
-      return 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(id);
+    function driveViewUrl(id, dataUrlDireto) {
+      if (dataUrlDireto) return dataUrlDireto;
+      return 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id);
     }
 
     function aplicarConfig(cfg) {
@@ -550,18 +551,22 @@
       document.documentElement.style.setProperty('--cor-fundo', c.corFundo || '#eef1f4');
       document.documentElement.style.setProperty('--escurecer', String((Number(c.escurecer) || 0) / 100));
 
-      if (c.logoId) {
-        $('brandLogoImg').src = driveViewUrl(c.logoId);
+      const srcLogo = c.logoUrl || (c.logoId ? driveViewUrl(c.logoId, '') : '');
+      if (srcLogo) {
+        $('brandLogoImg').src = srcLogo;
         $('brandLogo').style.display = 'flex';
       } else {
+        $('brandLogoImg').removeAttribute('src');
         $('brandLogo').style.display = 'none';
       }
 
-      if (c.imagemId) {
-        $('bgLayer').style.backgroundImage = 'url("' + driveViewUrl(c.imagemId) + '")';
+      const srcBg = c.imagemUrl || (c.imagemId ? driveViewUrl(c.imagemId, '') : '');
+      if (srcBg) {
+        $('bgLayer').style.backgroundImage = 'url("' + srcBg + '")';
         $('bgLayer').style.display = 'block';
         $('bgOverlay').style.display = 'block';
       } else {
+        $('bgLayer').style.backgroundImage = '';
         $('bgLayer').style.display = 'none';
         $('bgOverlay').style.display = 'none';
       }

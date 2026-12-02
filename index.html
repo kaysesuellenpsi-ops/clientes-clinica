@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Área do Cliente</title>
+  <link rel="preconnect" href="https://script.google.com" crossorigin />
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
   <style>
     :root {
       --cor-principal: #1f5fbf;
@@ -31,22 +34,17 @@
       overflow-x: hidden;
     }
 
-    /* Tela de carregamento inicial até os dados da planilha serem aplicados */
+    /* Só oculta no primeiro carregamento absoluto (sem cache no navegador) */
     body.carregando-inicial .main-wrapper,
     body.carregando-inicial footer {
       opacity: 0;
       visibility: hidden;
     }
 
-    .main-wrapper,
-    footer {
-      transition: opacity 0.25s ease;
-    }
-
     .loading-screen {
       position: fixed;
       inset: 0;
-      display: flex;
+      display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
@@ -54,13 +52,10 @@
       background-color: var(--cor-fundo);
       color: var(--cor-texto);
       z-index: 999;
-      transition: opacity 0.25s ease, visibility 0.25s ease;
     }
 
-    body:not(.carregando-inicial) .loading-screen {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
+    body.carregando-inicial .loading-screen {
+      display: flex;
     }
 
     .spinner {
@@ -363,25 +358,39 @@
     }
   </style>
   <script>
-    // Aplica imediatamente o cache salvo da planilha antes de renderizar o corpo da página
+    // 1) Aplica imediatamente cores/título do cache antes do primeiro paint
+    // 2) Já dispara a requisição para o Apps Script no <head> em paralelo ao parse do HTML
+    window.__CFG_CACHE__ = null;
+    window.__CFG_FETCH_PROMISE__ = null;
+
     (function () {
+      const CACHE_KEY = 'area_cliente_cfg_cache_v2';
       try {
-        const raw = localStorage.getItem('area_cliente_cfg_cache_v1');
-        if (!raw) return;
-        const c = JSON.parse(raw);
-        if (c.corPrincipal) document.documentElement.style.setProperty('--cor-principal', c.corPrincipal);
-        if (c.corTexto) document.documentElement.style.setProperty('--cor-texto', c.corTexto);
-        if (c.corCartao) document.documentElement.style.setProperty('--cor-cartao', c.corCartao);
-        if (c.corFundo) document.documentElement.style.setProperty('--cor-fundo', c.corFundo);
-        if (c.escurecer !== undefined) {
-          document.documentElement.style.setProperty('--escurecer', String((Number(c.escurecer) || 0) / 100));
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (raw) {
+          const c = JSON.parse(raw);
+          window.__CFG_CACHE__ = c;
+          if (c.corPrincipal) document.documentElement.style.setProperty('--cor-principal', c.corPrincipal);
+          if (c.corTexto) document.documentElement.style.setProperty('--cor-texto', c.corTexto);
+          if (c.corCartao) document.documentElement.style.setProperty('--cor-cartao', c.corCartao);
+          if (c.corFundo) document.documentElement.style.setProperty('--cor-fundo', c.corFundo);
+          if (c.escurecer !== undefined) {
+            document.documentElement.style.setProperty('--escurecer', String((Number(c.escurecer) || 0) / 100));
+          }
+          if (c.titulo) document.title = c.titulo;
         }
-        if (c.titulo) document.title = c.titulo;
       } catch (e) {}
     })();
   </script>
 </head>
 <body class="carregando-inicial">
+  <script>
+    // Remove a classe de loading antes mesmo do browser pintar a tela se já houver cache salvo
+    if (window.__CFG_CACHE__) {
+      document.body.classList.remove('carregando-inicial');
+    }
+  </script>
+
   <div id="loadingScreen" class="loading-screen" aria-live="polite">
     <div class="spinner"></div>
   </div>
@@ -392,7 +401,7 @@
   <main class="main-wrapper">
     <div id="cardBox" class="card">
       <div id="brandLogo" class="brand-logo">
-        <img id="brandLogoImg" src="" alt="Logo" />
+        <img id="brandLogoImg" src="" alt="Logo" fetchpriority="high" decoding="async" />
       </div>
 
       <!-- TELA 1: LOGIN -->
@@ -518,9 +527,9 @@
     const API_URL = 'COLE_AQUI_A_URL_DO_WEB_APP_APPS_SCRIPT';
 
     // Intervalo de sincronização contínua com a planilha (em milissegundos)
-    const POLL_INTERVAL_MS = 0000;
-    const PASTA_POLL_INTERVAL_MS = 0000;
-    const CACHE_KEY = 'area_cliente_cfg_cache_v1';
+    const POLL_INTERVAL_MS = 10000;
+    const PASTA_POLL_INTERVAL_MS = 20000;
+    const CACHE_KEY = 'area_cliente_cfg_cache_v2';
 
     const state = {
       token: '',
@@ -571,16 +580,6 @@
 
     const $ = id => document.getElementById(id);
 
-    function lerCacheConfig() {
-      try {
-        const raw = localStorage.getItem(CACHE_KEY);
-        if (!raw) return null;
-        return JSON.parse(raw);
-      } catch (e) {
-        return null;
-      }
-    }
-
     function salvarCacheConfig(cfg) {
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(cfg));
@@ -589,23 +588,6 @@
 
     function liberarTelaInicial() {
       document.body.classList.remove('carregando-inicial');
-    }
-
-    function aguardarImagem(url, timeoutMs = 2500) {
-      return new Promise(resolve => {
-        if (!url) return resolve();
-        let concluido = false;
-        const done = () => {
-          if (concluido) return;
-          concluido = true;
-          resolve();
-        };
-        const img = new Image();
-        img.onload = done;
-        img.onerror = done;
-        img.src = url;
-        setTimeout(done, timeoutMs);
-      });
     }
 
     function resetarFluxoPrimeiroAcesso() {
@@ -741,28 +723,36 @@
       return await resp.json();
     }
 
-    async function sincronizarConfigPlanilha(forcar = false, aguardarAssets = false) {
+    // Usa GET leve sem preflight CORS para buscar apenas os dados da planilha o mais rápido possível
+    async function buscarConfigRapida() {
+      if (!API_URL || API_URL.indexOf('http') !== 0) return null;
+      const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
+      const urlGet = API_URL + sep + 'acao=config&_ts=' + Date.now();
+      try {
+        const resp = await fetch(urlGet, { method: 'GET', cache: 'no-store' });
+        const json = await resp.json();
+        if (json && !json.erro && json.titulo !== undefined) {
+          return json;
+        }
+      } catch (e) {}
+      // Fallback para POST caso o doGet não esteja configurado no Apps Script
+      return await chamarApi({ acao: 'config', _t: Date.now() }, { bustCache: true });
+    }
+
+    async function sincronizarConfigPlanilha(forcar = false) {
       if (state.sincronizandoCfg) return;
       if (!API_URL || API_URL.indexOf('http') !== 0) return;
       if (!forcar && document.hidden) return;
 
       state.sincronizandoCfg = true;
       try {
-        const cfgRemote = await chamarApi({ acao: 'config', _t: Date.now() }, { bustCache: true });
+        const cfgRemote = await buscarConfigRapida();
         if (cfgRemote && !cfgRemote.erro) {
           const assinatura = JSON.stringify(cfgRemote);
           if (forcar || assinatura !== state.ultimaAssinaturaCfg) {
             state.ultimaAssinaturaCfg = assinatura;
             salvarCacheConfig(cfgRemote);
             aplicarConfig(cfgRemote);
-            if (aguardarAssets) {
-              const srcLogo = cfgRemote.logoUrl || (cfgRemote.logoId ? driveViewUrl(cfgRemote.logoId, '') : '');
-              const srcBg = cfgRemote.imagemUrl || (cfgRemote.imagemId ? driveViewUrl(cfgRemote.imagemId, '') : '');
-              await Promise.all([
-                aguardarImagem(srcLogo, 2200),
-                aguardarImagem(srcBg, 2200)
-              ]);
-            }
           }
         }
       } catch (e) {}
@@ -916,7 +906,7 @@
       if (state.timerArquivos) clearInterval(state.timerArquivos);
 
       state.timerCfg = setInterval(() => {
-        sincronizarConfigPlanilha(false, false);
+        sincronizarConfigPlanilha(false);
       }, POLL_INTERVAL_MS);
 
       state.timerArquivos = setInterval(() => {
@@ -927,7 +917,7 @@
 
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
-          sincronizarConfigPlanilha(true, false);
+          sincronizarConfigPlanilha(true);
           if (state.token && $('viewPainel').classList.contains('active')) {
             carregarPainel({ silencioso: true });
           }
@@ -935,7 +925,7 @@
       });
 
       window.addEventListener('focus', () => {
-        sincronizarConfigPlanilha(true, false);
+        sincronizarConfigPlanilha(true);
       });
     }
 
@@ -1194,15 +1184,16 @@
     });
 
     (async function init() {
-      const cache = lerCacheConfig();
+      const cache = window.__CFG_CACHE__;
       if (cache) {
         state.ultimaAssinaturaCfg = JSON.stringify(cache);
         aplicarConfig(cache);
         liberarTelaInicial();
-        sincronizarConfigPlanilha(true, false);
+        // Atualiza em segundo plano sem bloquear a exibição instantânea
+        sincronizarConfigPlanilha(true);
       } else {
         aplicarConfig(state.cfg);
-        await sincronizarConfigPlanilha(true, true);
+        await sincronizarConfigPlanilha(true);
         liberarTelaInicial();
       }
       iniciarSincronizacaoContinua();

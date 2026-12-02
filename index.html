@@ -31,6 +31,51 @@
       overflow-x: hidden;
     }
 
+    /* Tela de carregamento inicial até os dados da planilha serem aplicados */
+    body.carregando-inicial .main-wrapper,
+    body.carregando-inicial footer {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .main-wrapper,
+    footer {
+      transition: opacity 0.25s ease;
+    }
+
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background-color: var(--cor-fundo);
+      color: var(--cor-texto);
+      z-index: 999;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    body:not(.carregando-inicial) .loading-screen {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(29, 39, 51, 0.16);
+      border-top-color: var(--cor-principal);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
     .bg-layer {
       position: fixed;
       inset: 0;
@@ -317,8 +362,30 @@
       display: none;
     }
   </style>
+  <script>
+    // Aplica imediatamente o cache salvo da planilha antes de renderizar o corpo da página
+    (function () {
+      try {
+        const raw = localStorage.getItem('area_cliente_cfg_cache_v1');
+        if (!raw) return;
+        const c = JSON.parse(raw);
+        if (c.corPrincipal) document.documentElement.style.setProperty('--cor-principal', c.corPrincipal);
+        if (c.corTexto) document.documentElement.style.setProperty('--cor-texto', c.corTexto);
+        if (c.corCartao) document.documentElement.style.setProperty('--cor-cartao', c.corCartao);
+        if (c.corFundo) document.documentElement.style.setProperty('--cor-fundo', c.corFundo);
+        if (c.escurecer !== undefined) {
+          document.documentElement.style.setProperty('--escurecer', String((Number(c.escurecer) || 0) / 100));
+        }
+        if (c.titulo) document.title = c.titulo;
+      } catch (e) {}
+    })();
+  </script>
 </head>
-<body>
+<body class="carregando-inicial">
+  <div id="loadingScreen" class="loading-screen" aria-live="polite">
+    <div class="spinner"></div>
+  </div>
+
   <div id="bgLayer" class="bg-layer"></div>
   <div id="bgOverlay" class="bg-overlay"></div>
 
@@ -448,11 +515,12 @@
 
   <script>
     // Cole aqui a URL do seu Web App do Google Apps Script (/exec)
-    const API_URL = 'https://script.google.com/macros/s/AKfycby_xLYxXbAXhVXqe4YkHSdx955Rio_gKL7sZrfKC1y3U598CLROrIpykA4WewltDEH-Wg/exec';
+    const API_URL = 'COLE_AQUI_A_URL_DO_WEB_APP_APPS_SCRIPT';
 
     // Intervalo de sincronização contínua com a planilha (em milissegundos)
     const POLL_INTERVAL_MS = 0000;
     const PASTA_POLL_INTERVAL_MS = 0000;
+    const CACHE_KEY = 'area_cliente_cfg_cache_v1';
 
     const state = {
       token: '',
@@ -502,6 +570,43 @@
     };
 
     const $ = id => document.getElementById(id);
+
+    function lerCacheConfig() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvarCacheConfig(cfg) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(cfg));
+      } catch (e) {}
+    }
+
+    function liberarTelaInicial() {
+      document.body.classList.remove('carregando-inicial');
+    }
+
+    function aguardarImagem(url, timeoutMs = 2500) {
+      return new Promise(resolve => {
+        if (!url) return resolve();
+        let concluido = false;
+        const done = () => {
+          if (concluido) return;
+          concluido = true;
+          resolve();
+        };
+        const img = new Image();
+        img.onload = done;
+        img.onerror = done;
+        img.src = url;
+        setTimeout(done, timeoutMs);
+      });
+    }
 
     function resetarFluxoPrimeiroAcesso() {
       state.cpfPrimeiroAcesso = '';
@@ -636,7 +741,7 @@
       return await resp.json();
     }
 
-    async function sincronizarConfigPlanilha(forcar = false) {
+    async function sincronizarConfigPlanilha(forcar = false, aguardarAssets = false) {
       if (state.sincronizandoCfg) return;
       if (!API_URL || API_URL.indexOf('http') !== 0) return;
       if (!forcar && document.hidden) return;
@@ -648,7 +753,16 @@
           const assinatura = JSON.stringify(cfgRemote);
           if (forcar || assinatura !== state.ultimaAssinaturaCfg) {
             state.ultimaAssinaturaCfg = assinatura;
+            salvarCacheConfig(cfgRemote);
             aplicarConfig(cfgRemote);
+            if (aguardarAssets) {
+              const srcLogo = cfgRemote.logoUrl || (cfgRemote.logoId ? driveViewUrl(cfgRemote.logoId, '') : '');
+              const srcBg = cfgRemote.imagemUrl || (cfgRemote.imagemId ? driveViewUrl(cfgRemote.imagemId, '') : '');
+              await Promise.all([
+                aguardarImagem(srcLogo, 2200),
+                aguardarImagem(srcBg, 2200)
+              ]);
+            }
           }
         }
       } catch (e) {}
@@ -802,7 +916,7 @@
       if (state.timerArquivos) clearInterval(state.timerArquivos);
 
       state.timerCfg = setInterval(() => {
-        sincronizarConfigPlanilha(false);
+        sincronizarConfigPlanilha(false, false);
       }, POLL_INTERVAL_MS);
 
       state.timerArquivos = setInterval(() => {
@@ -813,7 +927,7 @@
 
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
-          sincronizarConfigPlanilha(true);
+          sincronizarConfigPlanilha(true, false);
           if (state.token && $('viewPainel').classList.contains('active')) {
             carregarPainel({ silencioso: true });
           }
@@ -821,7 +935,7 @@
       });
 
       window.addEventListener('focus', () => {
-        sincronizarConfigPlanilha(true);
+        sincronizarConfigPlanilha(true, false);
       });
     }
 
@@ -1080,8 +1194,17 @@
     });
 
     (async function init() {
-      aplicarConfig(state.cfg);
-      await sincronizarConfigPlanilha(true);
+      const cache = lerCacheConfig();
+      if (cache) {
+        state.ultimaAssinaturaCfg = JSON.stringify(cache);
+        aplicarConfig(cache);
+        liberarTelaInicial();
+        sincronizarConfigPlanilha(true, false);
+      } else {
+        aplicarConfig(state.cfg);
+        await sincronizarConfigPlanilha(true, true);
+        liberarTelaInicial();
+      }
       iniciarSincronizacaoContinua();
     })();
   </script>

@@ -358,8 +358,6 @@
     }
   </style>
   <script>
-    // 1) Aplica imediatamente cores/título do cache antes do primeiro paint
-    // 2) Já dispara a requisição para o Apps Script no <head> em paralelo ao parse do HTML
     window.__CFG_CACHE__ = null;
     window.__CFG_FETCH_PROMISE__ = null;
 
@@ -385,7 +383,6 @@
 </head>
 <body class="carregando-inicial">
   <script>
-    // Remove a classe de loading antes mesmo do browser pintar a tela se já houver cache salvo
     if (window.__CFG_CACHE__) {
       document.body.classList.remove('carregando-inicial');
     }
@@ -404,7 +401,6 @@
         <img id="brandLogoImg" src="" alt="Logo" fetchpriority="high" decoding="async" />
       </div>
 
-      <!-- TELA 1: LOGIN -->
       <section id="viewLogin" class="view active">
         <h1 id="tituloLogin">Área do cliente</h1>
         <p id="subtituloLogin" class="subtitle">Entre com seu CPF e sua senha</p>
@@ -429,7 +425,6 @@
         <div id="alertaLogin" class="alert"></div>
       </section>
 
-      <!-- TELA 2: PRIMEIRO ACESSO (CPF -> SENHA PROVISÓRIA -> DEFINIR NOVA SENHA) -->
       <section id="viewPrimeiroAcesso" class="view">
         <h1 id="tituloPrimeiroAcesso">Primeiro acesso</h1>
         <p id="textoPrimeiroAcesso" class="subtitle">Informe seu CPF para receber a senha provisória por e-mail e definir sua senha definitiva.</p>
@@ -463,7 +458,6 @@
         <div id="alertaPrimeiroAcesso" class="alert"></div>
       </section>
 
-      <!-- TELA 3: ESQUECI MINHA SENHA -->
       <section id="viewEsqueci" class="view">
         <h1 id="tituloEsqueci">Recuperar senha</h1>
         <p id="textoEsqueci" class="subtitle">Informe seu CPF e o e-mail cadastrado. Enviaremos uma senha provisória para esse e-mail.</p>
@@ -484,7 +478,6 @@
         <div id="alertaEsqueci" class="alert"></div>
       </section>
 
-      <!-- TELA 4: TROCA DE SENHA -->
       <section id="viewTroca" class="view">
         <h1 id="tituloTroca">Crie sua nova senha</h1>
         <p class="subtitle">Digite uma nova senha com pelo menos 8 caracteres.</p>
@@ -504,7 +497,6 @@
         <div id="alertaTroca" class="alert"></div>
       </section>
 
-      <!-- TELA 5: PAINEL DE ARQUIVOS -->
       <section id="viewPainel" class="view">
         <div class="panel-header">
           <div class="panel-title-group">
@@ -523,10 +515,8 @@
   <footer id="rodape"></footer>
 
   <script>
-    // Cole aqui a URL do seu Web App do Google Apps Script (/exec)
-    const API_URL = 'https://script.google.com/macros/s/AKfycby_xLYxXbAXhVXqe4YkHSdx955Rio_gKL7sZrfKC1y3U598CLROrIpykA4WewltDEH-Wg/exec';
+    const API_URL = 'COLE_AQUI_A_URL_DO_WEB_APP_APPS_SCRIPT';
 
-    // Intervalo de sincronização contínua com a planilha (em milissegundos)
     const POLL_INTERVAL_MS = 10000;
     const PASTA_POLL_INTERVAL_MS = 20000;
     const CACHE_KEY = 'area_cliente_cfg_cache_v2';
@@ -723,7 +713,6 @@
       return await resp.json();
     }
 
-    // Usa GET leve sem preflight CORS para buscar apenas os dados da planilha o mais rápido possível
     async function buscarConfigRapida() {
       if (!API_URL || API_URL.indexOf('http') !== 0) return null;
       const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
@@ -735,7 +724,6 @@
           return json;
         }
       } catch (e) {}
-      // Fallback para POST caso o doGet não esteja configurado no Apps Script
       return await chamarApi({ acao: 'config', _t: Date.now() }, { bustCache: true });
     }
 
@@ -1189,7 +1177,6 @@
         state.ultimaAssinaturaCfg = JSON.stringify(cache);
         aplicarConfig(cache);
         liberarTelaInicial();
-        // Atualiza em segundo plano sem bloquear a exibição instantânea
         sincronizarConfigPlanilha(true);
       } else {
         aplicarConfig(state.cfg);

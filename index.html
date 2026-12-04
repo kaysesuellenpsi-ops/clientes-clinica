@@ -625,7 +625,8 @@
   <footer id="rodape"></footer>
 
   <script>
-    const API_URL = 'COLE_AQUI_A_URL_DO_WEB_APP_APPS_SCRIPT';
+    // URL do Web App (a mesma usada na página "Quero me tornar cliente")
+    const API_URL = 'https://script.google.com/macros/s/AKfycby_xLYxXbAXhVXqe4YkHSdx955Rio_gKL7sZrfKC1y3U598CLROrIpykA4WewltDEH-Wg/exec';
 
     const POLL_INTERVAL_MS = 10000;
     const PASTA_POLL_INTERVAL_MS = 20000;
@@ -683,6 +684,25 @@
 
     const $ = id => document.getElementById(id);
 
+    // Diagnóstico: abra o site com ?diag=1 no final do endereço para ver o que está acontecendo
+    const DIAG = /[?&]diag(=|&|$)/.test(location.search);
+    function dlog(msg) {
+      try {
+        console.log('[area-cliente]', msg);
+        if (!DIAG) return;
+        let el = document.getElementById('diagBox');
+        if (!el) {
+          el = document.createElement('pre');
+          el.id = 'diagBox';
+          el.style.cssText = 'position:fixed;left:6px;right:6px;bottom:6px;max-height:45vh;overflow:auto;margin:0;padding:8px;background:#000c;color:#9f9;font:11px/1.35 monospace;z-index:100000;white-space:pre-wrap;word-break:break-all;border-radius:6px';
+          document.body.appendChild(el);
+        }
+        el.textContent += msg + '\n';
+      } catch (e) {}
+    }
+    window.addEventListener('error', ev => dlog('ERRO JS: ' + ev.message));
+    window.addEventListener('unhandledrejection', ev => dlog('ERRO PROMESSA: ' + (ev.reason && ev.reason.message || ev.reason)));
+
     function salvarCacheConfig(cfg) {
       try {
         const c = Object.assign({}, cfg);
@@ -719,12 +739,14 @@
 
     async function carregarImagemComFallback(src, tipo) {
       if (!src) return '';
-      if (src.indexOf('data:') === 0) return src;
-      if (await testarImagem(src)) return src;
+      if (src.indexOf('data:') === 0) { dlog(tipo + ': imagem embutida (' + src.length + ' caracteres)'); return src; }
+      if (await testarImagem(src)) { dlog(tipo + ': link abriu OK -> ' + src.slice(0, 70)); return src; }
+      dlog(tipo + ': o navegador NÃO conseguiu abrir ' + src.slice(0, 70) + ' ... pedindo cópia ao servidor');
       try {
         const r = await chamarApi({ acao: 'imagem', tipo: tipo });
+        dlog(tipo + ': resposta do servidor -> ' + (r && r.dataUri ? 'cópia recebida (' + r.dataUri.length + ' caracteres)' : JSON.stringify(r).slice(0, 120)));
         if (r && r.dataUri) return r.dataUri;
-      } catch (e) {}
+      } catch (e) { dlog(tipo + ': falha ao pedir cópia: ' + e.message); }
       return '';
     }
 
@@ -881,17 +903,25 @@
     }
 
     async function buscarConfigRapida() {
-      if (!API_URL || API_URL.indexOf('http') !== 0) return null;
-      const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
-      const urlGet = API_URL + sep + 'acao=config&_ts=' + Date.now();
+      if (!API_URL || API_URL.indexOf('http') !== 0) { dlog('API_URL NÃO configurada: ' + API_URL); return null; }
+      dlog('API_URL: ' + API_URL);
       try {
-        const resp = await fetch(urlGet, { method: 'GET', cache: 'no-store' });
-        const json = await resp.json();
-        if (json && !json.erro && json.titulo !== undefined) {
-          return json;
+        const r = await chamarApi({ acao: 'config', _t: Date.now() }, { bustCache: true });
+        if (r && !r.erro && r.titulo !== undefined) {
+          dlog('config via POST OK | logoUrl: ' + (r.logoUrl ? r.logoUrl.slice(0, 60) + ' (' + r.logoUrl.length + ')' : 'VAZIO') +
+               ' | imagemUrl: ' + (r.imagemUrl ? r.imagemUrl.slice(0, 60) + ' (' + r.imagemUrl.length + ')' : 'VAZIO'));
+          return r;
         }
-      } catch (e) {}
-      return await chamarApi({ acao: 'config', _t: Date.now() }, { bustCache: true });
+        dlog('config via POST resposta inesperada: ' + JSON.stringify(r).slice(0, 200));
+      } catch (e) { dlog('config via POST falhou: ' + e.message); }
+      try {
+        const sep = API_URL.indexOf('?') === -1 ? '?' : '&';
+        const resp = await fetch(API_URL + sep + 'acao=config&_ts=' + Date.now(), { method: 'GET', cache: 'no-store' });
+        const json = await resp.json();
+        if (json && !json.erro && json.titulo !== undefined) { dlog('config via GET OK'); return json; }
+        dlog('config via GET resposta inesperada: ' + JSON.stringify(json).slice(0, 200));
+      } catch (e) { dlog('config via GET falhou: ' + e.message); }
+      return null;
     }
 
     async function sincronizarConfigPlanilha(forcar = false) {

@@ -41,34 +41,80 @@
       visibility: hidden;
     }
 
+    /* ===== Tela de carregamento: gatinho construtor caminhando ===== */
     .loading-screen {
       position: fixed;
       inset: 0;
-      display: none;
+      display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      background-color: var(--cor-fundo);
-      color: var(--cor-texto);
-      z-index: 999;
+      gap: 10px;
+      padding: 24px;
+      background-color: var(--cor-fundo, #eef1f4);
+      color: var(--cor-texto, #1d2733);
+      z-index: 9999;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.4s ease, visibility 0s linear 0s;
     }
 
-    body.carregando-inicial .loading-screen {
-      display: flex;
+    .loading-screen.oculta {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.4s ease, visibility 0s linear 0.4s;
     }
 
-    .spinner {
-      width: 34px;
-      height: 34px;
-      border: 3px solid rgba(29, 39, 51, 0.16);
-      border-top-color: var(--cor-principal);
-      border-radius: 50%;
-      animation: spin 0.75s linear infinite;
+    .gato-svg {
+      width: min(260px, 70vw);
+      height: auto;
+      overflow: visible;
     }
 
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    .loading-msg {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.2px;
+    }
+
+    .loading-msg .pts i {
+      font-style: normal;
+      animation: ld-pisca 1.2s infinite both;
+    }
+    .loading-msg .pts i:nth-child(2) { animation-delay: 0.2s; }
+    .loading-msg .pts i:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes ld-pisca {
+      0%, 80%, 100% { opacity: 0.15; }
+      30% { opacity: 1; }
+    }
+
+    .gato-corpo   { animation: ld-pulo 0.5s ease-in-out infinite alternate; }
+    .gato-perna-a { transform-origin: 106px 160px; animation: ld-passo-a 0.5s ease-in-out infinite alternate; }
+    .gato-perna-b { transform-origin: 134px 160px; animation: ld-passo-b 0.5s ease-in-out infinite alternate; }
+    .gato-braco-a { transform-origin: 90px 124px;  animation: ld-braco-a 0.5s ease-in-out infinite alternate; }
+    .gato-braco-b { transform-origin: 152px 124px; animation: ld-braco-b 0.5s ease-in-out infinite alternate; }
+    .gato-rabo    { transform-origin: 94px 150px;  animation: ld-rabo 0.5s ease-in-out infinite alternate; }
+    .gato-olhos   { transform-origin: 120px 90px;  animation: ld-pisca-olho 3.2s infinite; }
+    .gato-chao    { animation: ld-chao 0.5s linear infinite; }
+    .gato-sombra  { transform-origin: 120px 194px; animation: ld-sombra 0.5s ease-in-out infinite alternate; }
+
+    @keyframes ld-pulo      { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+    @keyframes ld-passo-a   { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+    @keyframes ld-passo-b   { from { transform: rotate(24deg); }  to { transform: rotate(-24deg); } }
+    @keyframes ld-braco-a   { from { transform: rotate(14deg); }  to { transform: rotate(-14deg); } }
+    @keyframes ld-braco-b   { from { transform: rotate(-6deg); }  to { transform: rotate(6deg); } }
+    @keyframes ld-rabo      { from { transform: rotate(-8deg); }  to { transform: rotate(10deg); } }
+    @keyframes ld-chao      { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 30; } }
+    @keyframes ld-sombra    { from { transform: scaleX(1); } to { transform: scaleX(0.9); } }
+    @keyframes ld-pisca-olho { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gato-corpo, .gato-perna-a, .gato-perna-b, .gato-braco-a, .gato-braco-b,
+      .gato-rabo, .gato-olhos, .gato-chao, .gato-sombra { animation: none; }
     }
 
     .bg-layer {
@@ -79,7 +125,10 @@
       background-repeat: no-repeat;
       z-index: -2;
       display: none;
+      animation: bg-entra 0.5s ease both;
     }
+
+    @keyframes bg-entra { from { opacity: 0; } to { opacity: 1; } }
 
     .bg-overlay {
       position: fixed;
@@ -382,14 +431,75 @@
   </script>
 </head>
 <body class="carregando-inicial">
-  <script>
-    if (window.__CFG_CACHE__) {
-      document.body.classList.remove('carregando-inicial');
-    }
-  </script>
+  <div id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
+    <svg class="gato-svg" viewBox="0 0 250 215" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- chão (tracejado correndo para trás = gatinho andando para frente) -->
+      <line class="gato-chao" x1="0" y1="202" x2="250" y2="202" stroke="currentColor" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round" stroke-dasharray="16 14"/>
+      <ellipse class="gato-sombra" cx="120" cy="194" rx="50" ry="5.5" fill="#000" fill-opacity="0.16"/>
 
-  <div id="loadingScreen" class="loading-screen" aria-live="polite">
-    <div class="spinner"></div>
+      <g class="gato-corpo" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <!-- rabo -->
+        <g class="gato-rabo">
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#1c1c1c" stroke-width="16"/>
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#f6f5ec" stroke-width="10"/>
+        </g>
+
+        <!-- perna de trás -->
+        <g class="gato-perna-a">
+          <rect x="98" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="108" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+
+        <!-- braço de trás -->
+        <g class="gato-braco-a">
+          <path d="M90 124 L66 142" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M90 124 L66 142" fill="none" stroke="#a9a0a8" stroke-width="11"/>
+          <circle cx="64" cy="144" r="7.5" fill="#f6f5ec"/>
+        </g>
+
+        <!-- camiseta listrada -->
+        <rect x="86" y="112" width="68" height="54" rx="15" fill="#a9a0a8"/>
+        <path d="M88 138 H152 M88 150 H152" stroke="#f6f5ec" stroke-width="6" fill="none"/>
+        <path d="M108 112 L120 124 L132 112 Z" fill="#f6f5ec" stroke-width="2.5"/>
+
+        <!-- perna da frente -->
+        <g class="gato-perna-b">
+          <rect x="126" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="136" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+
+        <!-- braço da frente carregando a serra -->
+        <g class="gato-braco-b">
+          <path d="M152 124 L184 134" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M152 124 L184 134" fill="none" stroke="#a9a0a8" stroke-width="11"/>
+          <!-- serra -->
+          <path d="M194 128 L236 132 L236 140 L232 143 L228 139 L224 143 L220 139 L216 143 L212 139 L208 143 L204 139 L196 140 Z" fill="#c9ced4" stroke-width="2.5"/>
+          <rect x="178" y="124" width="22" height="14" rx="5" fill="#fbc02d" stroke-width="2.5"/>
+          <circle cx="186" cy="136" r="7.5" fill="#f6f5ec"/>
+        </g>
+
+        <!-- cabeça -->
+        <ellipse cx="120" cy="90" rx="47" ry="35" fill="#f6f5ec"/>
+        <path d="M76 92 L61 95 L73 101 L63 108 L77 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <path d="M164 92 L179 95 L167 101 L177 108 L163 108" fill="#f6f5ec" stroke-width="2.5"/>
+
+        <g class="gato-olhos" stroke="none">
+          <ellipse cx="104" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <ellipse cx="136" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <circle cx="106" cy="87" r="2" fill="#fff"/>
+          <circle cx="138" cy="87" r="2" fill="#fff"/>
+        </g>
+        <path d="M108 101 Q120 117 132 101 Z" fill="#f28ca3" stroke-width="2.5"/>
+        <ellipse cx="120" cy="98" rx="4.5" ry="3.2" fill="#f08aa0" stroke-width="2"/>
+
+        <!-- capacete amarelo -->
+        <path d="M71 74 C71 40 96 24 122 24 C150 24 172 40 172 72 Z" fill="#fbc02d" stroke-width="3.5"/>
+        <path d="M88 56 Q91 42 104 34" fill="none" stroke-width="3.5"/>
+        <rect x="104" y="38" width="36" height="19" rx="2.5" fill="#f6f5ec" stroke-width="2.5" transform="rotate(-3 122 47)"/>
+        <path d="M62 78 Q120 62 182 72 Q181 83 171 85 Q120 75 70 88 Q61 86 62 78 Z" fill="#fbc02d" stroke-width="3.5"/>
+      </g>
+    </svg>
+    <p class="loading-msg">Estamos carregando a página<span class="pts"><i>.</i><i>.</i><i>.</i></span></p>
   </div>
 
   <div id="bgLayer" class="bg-layer"></div>
@@ -527,6 +637,9 @@
       cpfPrimeiroAcesso: '',
       ultimaAssinaturaCfg: '',
       ultimaAssinaturaArquivos: '',
+      logoAplicado: '',
+      bgAplicado: '',
+      imgPromise: Promise.resolve(),
       sincronizandoCfg: false,
       sincronizandoArquivos: false,
       timerCfg: null,
@@ -572,12 +685,89 @@
 
     function salvarCacheConfig(cfg) {
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(cfg));
+        const c = Object.assign({}, cfg);
+        ['logoUrl', 'imagemUrl'].forEach(k => {
+          if (String(c[k] || '').indexOf('data:') === 0 && c[k].length > 150000) c[k] = '';
+        });
+        localStorage.setItem(CACHE_KEY, JSON.stringify(c));
       } catch (e) {}
+    }
+
+    function esperar(ms) {
+      return new Promise(r => setTimeout(r, ms));
     }
 
     function liberarTelaInicial() {
       document.body.classList.remove('carregando-inicial');
+      const ld = $('loadingScreen');
+      if (ld) {
+        ld.classList.add('oculta');
+        setTimeout(() => { ld.style.display = 'none'; }, 600);
+      }
+    }
+
+    /* Carrega a imagem antes de mostrar. Se o navegador não conseguir abrir o link
+       (arquivo privado no Drive, por exemplo), pede uma cópia embutida ao Apps Script. */
+    function testarImagem(src) {
+      return new Promise(resolve => {
+        const im = new Image();
+        im.onload = () => resolve(true);
+        im.onerror = () => resolve(false);
+        im.src = src;
+      });
+    }
+
+    async function carregarImagemComFallback(src, tipo) {
+      if (!src) return '';
+      if (src.indexOf('data:') === 0) return src;
+      if (await testarImagem(src)) return src;
+      try {
+        const r = await chamarApi({ acao: 'imagem', tipo: tipo });
+        if (r && r.dataUri) return r.dataUri;
+      } catch (e) {}
+      return '';
+    }
+
+    function aplicarImagens(c) {
+      const tarefas = [];
+
+      const srcLogo = c.logoUrl || '';
+      if (!srcLogo) {
+        state.logoAplicado = '';
+        $('brandLogoImg').removeAttribute('src');
+        $('brandLogo').style.display = 'none';
+      } else if (state.logoAplicado !== srcLogo) {
+        state.logoAplicado = srcLogo;
+        tarefas.push(carregarImagemComFallback(srcLogo, 'logo').then(src => {
+          if (state.logoAplicado !== srcLogo) return;
+          if (src) {
+            $('brandLogoImg').src = src;
+            $('brandLogo').style.display = 'flex';
+          } else {
+            $('brandLogo').style.display = 'none';
+          }
+        }));
+      }
+
+      const srcBg = c.imagemUrl || '';
+      if (!srcBg) {
+        state.bgAplicado = '';
+        $('bgLayer').style.backgroundImage = '';
+        $('bgLayer').style.display = 'none';
+        $('bgOverlay').style.display = 'none';
+      } else if (state.bgAplicado !== srcBg) {
+        state.bgAplicado = srcBg;
+        tarefas.push(carregarImagemComFallback(srcBg, 'fundo').then(src => {
+          if (state.bgAplicado !== srcBg) return;
+          if (src) {
+            $('bgLayer').style.backgroundImage = 'url("' + src + '")';
+            $('bgLayer').style.display = 'block';
+            $('bgOverlay').style.display = 'block';
+          }
+        }));
+      }
+
+      return Promise.all(tarefas);
     }
 
     function resetarFluxoPrimeiroAcesso() {
@@ -638,30 +828,7 @@
       document.documentElement.style.setProperty('--cor-fundo', c.corFundo || '#eef1f4');
       document.documentElement.style.setProperty('--escurecer', String((Number(c.escurecer) || 0) / 100));
 
-      const srcLogo = c.logoUrl || (c.logoId ? driveViewUrl(c.logoId, '') : '');
-      if (srcLogo) {
-        if ($('brandLogoImg').getAttribute('src') !== srcLogo) {
-          $('brandLogoImg').src = srcLogo;
-        }
-        $('brandLogo').style.display = 'flex';
-      } else {
-        $('brandLogoImg').removeAttribute('src');
-        $('brandLogo').style.display = 'none';
-      }
-
-      const srcBg = c.imagemUrl || (c.imagemId ? driveViewUrl(c.imagemId, '') : '');
-      if (srcBg) {
-        const bgCss = 'url("' + srcBg + '")';
-        if ($('bgLayer').style.backgroundImage !== bgCss) {
-          $('bgLayer').style.backgroundImage = bgCss;
-        }
-        $('bgLayer').style.display = 'block';
-        $('bgOverlay').style.display = 'block';
-      } else {
-        $('bgLayer').style.backgroundImage = '';
-        $('bgLayer').style.display = 'none';
-        $('bgOverlay').style.display = 'none';
-      }
+      state.imgPromise = aplicarImagens(c);
 
       $('tituloLogin').textContent = c.titulo || 'Área do cliente';
       $('subtituloLogin').textContent = c.subtitulo || '';
@@ -1172,17 +1339,27 @@
     });
 
     (async function init() {
+      const inicio = Date.now();
       const cache = window.__CFG_CACHE__;
+      let pronto;
+
       if (cache) {
         state.ultimaAssinaturaCfg = JSON.stringify(cache);
         aplicarConfig(cache);
-        liberarTelaInicial();
+        pronto = state.imgPromise;
         sincronizarConfigPlanilha(true);
       } else {
         aplicarConfig(state.cfg);
-        await sincronizarConfigPlanilha(true);
-        liberarTelaInicial();
+        pronto = sincronizarConfigPlanilha(true).then(() => state.imgPromise);
       }
+
+      // espera o visual (cores, logo e fundo) ficar pronto, no máximo 8 segundos
+      await Promise.race([pronto, esperar(8000)]);
+      // mantém o gatinho por pelo menos 1 segundo para não piscar
+      const falta = 1000 - (Date.now() - inicio);
+      if (falta > 0) await esperar(falta);
+
+      liberarTelaInicial();
       iniciarSincronizacaoContinua();
     })();
   </script>

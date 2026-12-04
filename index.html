@@ -67,7 +67,7 @@
     }
 
     .gato-svg {
-      width: min(260px, 70vw);
+      width: min(400px, 92vw);
       height: auto;
       overflow: visible;
     }
@@ -100,6 +100,9 @@
     .gato-rabo    { transform-origin: 94px 150px;  animation: ld-rabo 0.5s ease-in-out infinite alternate; }
     .gato-olhos   { transform-origin: 120px 90px;  animation: ld-pisca-olho 3.2s infinite; }
     .gato-chao    { animation: ld-chao 0.5s linear infinite; }
+    .gato-carga-f { transform-origin: 152px 124px; animation: ld-carga 0.5s ease-in-out infinite alternate; }
+    .gato-carga-t { transform-origin: 90px 124px;  animation: ld-carga 0.5s ease-in-out infinite alternate; }
+    .gato-caixa   { animation: ld-pulo 0.5s ease-in-out infinite alternate; }
     .gato-sombra  { transform-origin: 120px 194px; animation: ld-sombra 0.5s ease-in-out infinite alternate; }
 
     @keyframes ld-pulo      { from { transform: translateY(0); } to { transform: translateY(-4px); } }
@@ -108,13 +111,15 @@
     @keyframes ld-braco-a   { from { transform: rotate(14deg); }  to { transform: rotate(-14deg); } }
     @keyframes ld-braco-b   { from { transform: rotate(-6deg); }  to { transform: rotate(6deg); } }
     @keyframes ld-rabo      { from { transform: rotate(-8deg); }  to { transform: rotate(10deg); } }
+    @keyframes ld-carga     { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
     @keyframes ld-chao      { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 30; } }
     @keyframes ld-sombra    { from { transform: scaleX(1); } to { transform: scaleX(0.9); } }
     @keyframes ld-pisca-olho { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 
     @media (prefers-reduced-motion: reduce) {
       .gato-corpo, .gato-perna-a, .gato-perna-b, .gato-braco-a, .gato-braco-b,
-      .gato-rabo, .gato-olhos, .gato-chao, .gato-sombra { animation: none; }
+      .gato-rabo, .gato-olhos, .gato-chao, .gato-sombra, .gato-caixa,
+      .gato-carga-f, .gato-carga-t { animation: none; }
     }
 
     .bg-layer {
@@ -432,58 +437,51 @@
 </head>
 <body class="carregando-inicial">
   <div id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
-    <svg class="gato-svg" viewBox="0 0 250 215" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <!-- chão (tracejado correndo para trás = gatinho andando para frente) -->
-      <line class="gato-chao" x1="0" y1="202" x2="250" y2="202" stroke="currentColor" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round" stroke-dasharray="16 14"/>
-      <ellipse class="gato-sombra" cx="120" cy="194" rx="50" ry="5.5" fill="#000" fill-opacity="0.16"/>
+    <svg class="gato-svg" viewBox="40 0 340 215" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <line class="gato-chao" x1="0" y1="202" x2="420" y2="202" stroke="currentColor" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round" stroke-dasharray="16 14"/>
+      <ellipse cx="120" cy="194" rx="50" ry="5.5" fill="#000" fill-opacity="0.16"/>
+      <ellipse cx="312" cy="194" rx="50" ry="5.5" fill="#000" fill-opacity="0.16"/>
 
+      <!-- caixa "página" -->
+      <g class="gato-caixa" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round">
+        <rect x="190" y="114" width="64" height="52" rx="3" fill="#c8935a"/>
+        <rect x="190" y="114" width="64" height="11" fill="#b07a45"/>
+        <path d="M214 114 V125 M230 114 V125" stroke-width="2" fill="none"/>
+        <rect x="196" y="130" width="52" height="25" rx="2" fill="#f6f5ec" stroke-width="2.5"/>
+        <text x="222" y="148" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1c1c1c" stroke="none">página</text>
+      </g>
+
+      <g transform="translate(0 0)">
       <g class="gato-corpo" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-        <!-- rabo -->
-        <g class="gato-rabo">
+        <g class="gato-rabo" style="animation-delay:0s">
           <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#1c1c1c" stroke-width="16"/>
           <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#f6f5ec" stroke-width="10"/>
         </g>
-
-        <!-- perna de trás -->
         <g class="gato-perna-a">
           <rect x="98" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
           <ellipse cx="108" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
         </g>
-
-        <!-- braço de trás -->
         <g class="gato-braco-a">
           <path d="M90 124 L66 142" fill="none" stroke="#1c1c1c" stroke-width="17"/>
           <path d="M90 124 L66 142" fill="none" stroke="#a9a0a8" stroke-width="11"/>
           <circle cx="64" cy="144" r="7.5" fill="#f6f5ec"/>
         </g>
-
-        <!-- camiseta listrada -->
         <rect x="86" y="112" width="68" height="54" rx="15" fill="#a9a0a8"/>
         <path d="M88 138 H152 M88 150 H152" stroke="#f6f5ec" stroke-width="6" fill="none"/>
         <path d="M108 112 L120 124 L132 112 Z" fill="#f6f5ec" stroke-width="2.5"/>
-
-        <!-- perna da frente -->
         <g class="gato-perna-b">
           <rect x="126" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
           <ellipse cx="136" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
         </g>
-
-        <!-- braço da frente carregando a serra -->
-        <g class="gato-braco-b">
+        <g class="gato-carga-f">
           <path d="M152 124 L184 134" fill="none" stroke="#1c1c1c" stroke-width="17"/>
           <path d="M152 124 L184 134" fill="none" stroke="#a9a0a8" stroke-width="11"/>
-          <!-- serra -->
-          <path d="M194 128 L236 132 L236 140 L232 143 L228 139 L224 143 L220 139 L216 143 L212 139 L208 143 L204 139 L196 140 Z" fill="#c9ced4" stroke-width="2.5"/>
-          <rect x="178" y="124" width="22" height="14" rx="5" fill="#fbc02d" stroke-width="2.5"/>
           <circle cx="186" cy="136" r="7.5" fill="#f6f5ec"/>
         </g>
-
-        <!-- cabeça -->
         <ellipse cx="120" cy="90" rx="47" ry="35" fill="#f6f5ec"/>
         <path d="M76 92 L61 95 L73 101 L63 108 L77 108" fill="#f6f5ec" stroke-width="2.5"/>
         <path d="M164 92 L179 95 L167 101 L177 108 L163 108" fill="#f6f5ec" stroke-width="2.5"/>
-
-        <g class="gato-olhos" stroke="none">
+        <g class="gato-olhos" stroke="none" style="animation-delay:0.0s">
           <ellipse cx="104" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
           <ellipse cx="136" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
           <circle cx="106" cy="87" r="2" fill="#fff"/>
@@ -491,12 +489,55 @@
         </g>
         <path d="M108 101 Q120 117 132 101 Z" fill="#f28ca3" stroke-width="2.5"/>
         <ellipse cx="120" cy="98" rx="4.5" ry="3.2" fill="#f08aa0" stroke-width="2"/>
-
-        <!-- capacete amarelo -->
         <path d="M71 74 C71 40 96 24 122 24 C150 24 172 40 172 72 Z" fill="#fbc02d" stroke-width="3.5"/>
         <path d="M88 56 Q91 42 104 34" fill="none" stroke-width="3.5"/>
         <rect x="104" y="38" width="36" height="19" rx="2.5" fill="#f6f5ec" stroke-width="2.5" transform="rotate(-3 122 47)"/>
         <path d="M62 78 Q120 62 182 72 Q181 83 171 85 Q120 75 70 88 Q61 86 62 78 Z" fill="#fbc02d" stroke-width="3.5"/>
+      </g>
+      </g>
+      <g transform="translate(192 0)">
+      <g class="gato-corpo" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <g class="gato-rabo" style="animation-delay:-0.25s">
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#1c1c1c" stroke-width="16"/>
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#f6f5ec" stroke-width="10"/>
+        </g>
+        <g class="gato-perna-a">
+          <rect x="98" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="108" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-carga-t">
+          <path d="M90 124 L66 142" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M90 124 L66 142" fill="none" stroke="#8fa7b8" stroke-width="11"/>
+          <circle cx="64" cy="144" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <rect x="86" y="112" width="68" height="54" rx="15" fill="#8fa7b8"/>
+        <path d="M88 138 H152 M88 150 H152" stroke="#f6f5ec" stroke-width="6" fill="none"/>
+        <path d="M108 112 L120 124 L132 112 Z" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-perna-b">
+          <rect x="126" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="136" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-braco-b">
+          <path d="M152 124 L184 134" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M152 124 L184 134" fill="none" stroke="#8fa7b8" stroke-width="11"/>
+          <circle cx="186" cy="136" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <ellipse cx="120" cy="90" rx="47" ry="35" fill="#f6f5ec"/>
+        <path d="M76 92 L61 95 L73 101 L63 108 L77 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <path d="M164 92 L179 95 L167 101 L177 108 L163 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-olhos" stroke="none" style="animation-delay:-2.0s">
+          <ellipse cx="104" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <ellipse cx="136" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <circle cx="106" cy="87" r="2" fill="#fff"/>
+          <circle cx="138" cy="87" r="2" fill="#fff"/>
+        </g>
+        <path d="M108 101 Q120 117 132 101 Z" fill="#f28ca3" stroke-width="2.5"/>
+        <ellipse cx="120" cy="98" rx="4.5" ry="3.2" fill="#f08aa0" stroke-width="2"/>
+        <path d="M71 74 C71 40 96 24 122 24 C150 24 172 40 172 72 Z" fill="#fbc02d" stroke-width="3.5"/>
+        <path d="M88 56 Q91 42 104 34" fill="none" stroke-width="3.5"/>
+        <rect x="104" y="38" width="36" height="19" rx="2.5" fill="#f6f5ec" stroke-width="2.5" transform="rotate(-3 122 47)"/>
+        <path d="M62 78 Q120 62 182 72 Q181 83 171 85 Q120 75 70 88 Q61 86 62 78 Z" fill="#fbc02d" stroke-width="3.5"/>
+      </g>
       </g>
     </svg>
     <p class="loading-msg">Estamos carregando a página<span class="pts"><i>.</i><i>.</i><i>.</i></span></p>

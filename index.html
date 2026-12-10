@@ -393,6 +393,46 @@
       margin-top: 2px;
     }
 
+    .file-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ícone "mão com caneta": contrato que ainda precisa de assinatura gov.br */
+    .btn-assinar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--cor-principal);
+      background-color: var(--cor-cartao);
+      color: var(--cor-principal);
+      text-decoration: none;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-assinar:hover,
+    .btn-assinar:focus-visible {
+      background-color: var(--cor-principal);
+      color: var(--cor-cartao);
+      outline: none;
+    }
+
+    .btn-assinar svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .btn-assinar .fill-bg {
+      fill: var(--cor-cartao);
+    }
+
     .empty-msg {
       text-align: center;
       padding: 20px 12px;
@@ -708,6 +748,8 @@
         botaoSalvarSenha: 'Salvar nova senha',
         tituloPainel: 'Meus arquivos',
         botaoBaixar: 'Baixar',
+        textoAssinar: 'Assinar digitalmente no gov.br',
+        linkAssinatura: 'https://assinador.iti.br/',
         botaoSair: 'Sair',
         semArquivos: 'Nenhum arquivo disponível por enquanto.',
         rodape: '',
@@ -979,6 +1021,7 @@
             state.ultimaAssinaturaCfg = assinatura;
             salvarCacheConfig(cfgRemote);
             aplicarConfig(cfgRemote);
+            if (state.token && state.ultimaAssinaturaArquivos) carregarPainel({ silencioso: true, forcar: true });
           }
         }
       } catch (e) {}
@@ -1045,6 +1088,21 @@
       }
     }
 
+    const SVG_ASSINAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      '<path d="M1.6 20.6c1.2-1.6 2.2-1.7 3-.4.7 1.1 1.5 1.1 2.3-.1.7-1 1.5-1 2.2.1"/>' +
+      '<g transform="translate(14.4 10.2) rotate(40)">' +
+      '<path class="fill-bg" d="M-1.5 -10.5h3v14.2l-1.5 4.6-1.5-4.6z"/>' +
+      '<path d="M-1.5 -8.2h3"/>' +
+      '<path class="fill-bg" d="M-4.4 -2.6c0-1.6 1.1-2.7 2.6-2.7h3.6c1.5 0 2.6 1.1 2.6 2.7v2.4c0 1.7-1.1 2.8-2.6 2.8h-3.6c-1.5 0-2.6-1.1-2.6-2.8z"/>' +
+      '<path d="M-1.6 -5.2v2.6M1.2 -5.2v2.6"/>' +
+      '<path d="M-4.4 -1.4c-1.4-.6-2.9-.2-3 .9-.1 1 .9 1.6 3 1.4"/>' +
+      '</g></svg>';
+
+    function linkAssinaturaSeguro() {
+      const url = String(state.cfg.linkAssinatura || '');
+      return /^https:\/\//i.test(url) ? url : 'https://assinador.iti.br/';
+    }
+
     function criarItemArquivo(arq) {
       const li = document.createElement('li');
       li.className = 'file-item';
@@ -1069,8 +1127,26 @@
       btn.textContent = state.cfg.botaoBaixar || 'Baixar';
       btn.addEventListener('click', () => baixarArquivo(arq.id, arq.nome, btn));
 
+      const acoes = document.createElement('div');
+      acoes.className = 'file-actions';
+      acoes.appendChild(btn);
+
+      // contrato com menos de 2 assinaturas digitais: ícone para assinar no gov.br (extremidade oposta ao nome)
+      if (arq.assinar) {
+        const textoAssinar = state.cfg.textoAssinar || 'Assinar digitalmente no gov.br';
+        const link = document.createElement('a');
+        link.className = 'btn-assinar';
+        link.href = linkAssinaturaSeguro();
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.title = textoAssinar;
+        link.setAttribute('aria-label', textoAssinar);
+        link.innerHTML = SVG_ASSINAR;
+        acoes.appendChild(link);
+      }
+
       li.appendChild(meta);
-      li.appendChild(btn);
+      li.appendChild(acoes);
       return li;
     }
 
@@ -1113,7 +1189,7 @@
           pastas: r.pastas || [],
           soltos: r.soltos || []
         });
-        if (!silencioso || assinatura !== state.ultimaAssinaturaArquivos) {
+        if (!silencioso || opts.forcar || assinatura !== state.ultimaAssinaturaArquivos) {
           state.ultimaAssinaturaArquivos = assinatura;
           renderizarArquivos(r);
         }
